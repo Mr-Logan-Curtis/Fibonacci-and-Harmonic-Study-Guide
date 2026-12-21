@@ -4,7 +4,7 @@ Pesavento Fibonacci Ratios Study Guide
 
 An interactive, single-page study guide to Larry Pesavento's work on Fibonacci ratios and pattern recognition, plus the modern harmonic patterns that grew out of it.
 
-Open the guide: https://YOUR-USERNAME.github.io/pesavento-study-guide/
+Open the guide: https://Mr-Logan-Curtis.github.io/pesavento-study-guide/
 
 Why this exists
 
