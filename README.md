@@ -1,2 +1,54 @@
 # Logan-Curtis
 A study guide on Fibonacci/Harmonic patterns in the financial markets
+Pesavento Fibonacci Ratios Study Guide
+
+An interactive, single-page study guide to Larry Pesavento's work on Fibonacci ratios and pattern recognition, plus the modern harmonic patterns that grew out of it.
+
+Open the guide: https://YOUR-USERNAME.github.io/pesavento-study-guide/
+
+Why this exists
+
+I originally put this together for my own studying. Enough people asked me about it that I decided to upload it so others can use it for their studies too.
+
+It's nothing special. It's just the source material compiled into one place and organized into a guide that's easier to learn from. None of the ideas, methods or patterns are mine. All credit goes to the authors listed below. If you find it useful, please buy their books.
+
+I'll upload updates and fixes when I can.
+
+Source material
+
+The guide is built mainly on two books:
+
+Larry Pesavento, Fibonacci Ratios with Pattern Recognition, edited by Steven Shapiro (Traders Press, 1997)
+Larry Pesavento and Leslie Jouflas, Trade What You See: How to Profit from Pattern Recognition (Wiley, 2007)
+
+Where the two books disagree, the guide uses the 2007 rules.
+
+Part V (the modern harmonic patterns) draws on:
+
+Scott Carney, The Harmonic Trader (1998) and Harmonic Trading, Volumes One to Three
+H.M. Gartley, Profits in the Stock Market (1935), where the "222" pattern comes from
+Public articles and papers on the Bat, Crab, Cypher, Shark, 5-0 and other patterns (HarmonicTrader.com, LuxAlgo, The Right Trader, an HKUST study and others)
+
+The full list, including Pesavento's own recommended reading, is in the guide's Further reading and sources section at the end.
+
+What's inside
+Parts I–II: Fibonacci and the golden mean, the ratio toolkit (.618, .786, 1.00, 1.272, 1.618 and the secondary ratios), and harmonic numbers
+Part III: the ten basic patterns: AB=CD, Gartley "222", reaction and extension patterns, three drives and the Butterfly, each with its rules and a T1–T4 target ladder
+Part IV: classical patterns, the opening price, entry techniques, risk and money management, warning and confirmation signs, and trend days
+Part V: the modern harmonic family: Gartley (Carney), Bat, Alternate Bat, Butterfly, Crab, Deep Crab, Cypher, Shark, 5-0 and more, plus what independent testing says about them
+Part VI: tools: a pattern projector and a cheat sheet
+How to use it
+Open it. Use the link above, or download index.html and open it in any web browser. It's a single file with nothing to install, and it works offline (only the fonts need the internet).
+Read it in order the first time. Parts I and II explain the ratios that every later pattern uses. Part III is the core of the method.
+Flip the patterns. Every pattern drawing has a ▲ Bullish / ▼ Bearish switch in its top corner. The switch at the top of the chapter list flips them all at once, so you can study one direction at a time.
+Practice with the pattern projector. Enter the X, A, B and C prices from a chart (and D, if price has already turned). It lists every pattern that can still complete, where its zone is, and the stop and four targets that follow the guide's rules. It's a study aid: check its numbers against your own measurements.
+Use the cheat sheet once you know the patterns, as a quick reference for the ratios.
+Disclaimer
+
+This is educational material only. Nothing in it is financial, investment or trading advice, or a recommendation to buy or sell anything. Trading futures, stocks and other leveraged products carries a high risk of loss, and you can lose more than you deposit. The patterns, examples and statistics describe past markets and don't guarantee future results.
+
+The pattern projector only does arithmetic on the prices you enter. Its zones, stops and targets are illustrations of the rules, not trade signals.
+
+This guide isn't affiliated with or endorsed by Larry Pesavento, Leslie Jouflas, Steven Shapiro, Scott Carney or their publishers. Pattern names such as Bat, Crab, Shark and 5-0 are trademarks of their owner and are used only to identify the patterns. All figures are redrawn, and the candlestick bars in them are illustrative, not historical data.
+
+If you hold rights to any of the source material and want something changed or removed, please open an issue and I'll take care of it.
