@@ -1,10 +1,10 @@
 # Logan-Curtis
 A study guide on Fibonacci/Harmonic patterns in the financial markets
-Pesavento Fibonacci Ratios Study Guide
+#Pesavento Fibonacci Ratios Study Guide
 
-An interactive, single-page study guide to Larry Pesavento's work on Fibonacci ratios and pattern recognition, plus the modern harmonic patterns that grew out of it, and a pattern trainer to practice on.
+##An interactive, single-page study guide to Larry Pesavento's work on Fibonacci ratios and pattern recognition, plus the modern harmonic patterns that grew out of it, and a pattern trainer to practice on.
 
-Why this exists
+###Why this exists
 
 I originally put this together for my own studying. Enough people asked me about it that I decided to upload it so others can use it for their studies too.
 
