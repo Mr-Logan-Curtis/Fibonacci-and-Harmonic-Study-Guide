@@ -90,6 +90,7 @@ select{font:inherit;font-size:13px;font-weight:600;padding:6px 8px;border:1.5px 
 .chartwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 #chart{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
 #chart.drawing{touch-action:none;cursor:crosshair}
+#chart.hassel{touch-action:none}#chart.over{cursor:pointer}#chart.grab{cursor:move}
 .chartfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;font-size:12.5px;color:var(--muted);padding:6px 4px 0}
 .chartfoot .hint{color:var(--ink)}
 .chartfoot .mono{font-family:var(--font-mono)}
@@ -181,14 +182,16 @@ td.n,th.n{text-align:right;font-family:var(--font-mono);font-variant-numeric:tab
 .d-t{font-family:var(--font-mono);font-size:11px;fill:var(--user);font-weight:600;paint-order:stroke;stroke:var(--panel);stroke-width:3.5px;stroke-linejoin:round}
 .d-fill{fill:var(--user);opacity:.08}
 .d-pt{fill:var(--user)}
-.erasing .dg{cursor:pointer}
-.erasing .dg:hover *{opacity:.35}
-.dg .hit{stroke:transparent;stroke-width:12;fill:none}
+.dg.hot .d-line,.dg.hot .d-dash,.dg.hot .d-lvl{stroke-width:2.4;opacity:1}
+.erasing .dg.hot *{stroke:var(--no)}.erasing .dg.hot text{fill:var(--no);stroke:var(--panel)}
+.d-h{fill:var(--panel);stroke:var(--user);stroke-width:2}
+.snapdot{fill:none;stroke:var(--user);stroke-width:2}
 .xh{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
 .xtag rect{fill:var(--muted)}
 .xtag text{fill:var(--paper);font-family:var(--font-mono);font-size:11px;font-weight:600}
 .pickline{stroke:var(--user);stroke-width:1.6}
 .pick-t{font-size:12px;font-weight:750;fill:var(--user);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.ptypes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.chipsep{width:1px;align-self:stretch;background:var(--rule);margin:0 4px}
 @media (max-width:1100px){.app{grid-template-columns:1fr}}
 @media (max-width:640px){.wrap{padding:12px 16px 32px}#chart{min-width:780px}.keys{display:none}.tool kbd{display:none}.tradegrid{grid-template-columns:1fr 1fr}}
 .disc{font-size:12.5px;line-height:1.55;color:var(--muted);margin:18px 0 0;padding-top:12px;border-top:1px solid var(--rule);max-width:900px}
@@ -199,9 +202,9 @@ td.n,th.n{text-align:right;font-family:var(--font-mono);font-variant-numeric:tab
 <div class="wrap">
   <header class="top">
     <div>
-      <div class="kicker">Pesavento drill</div>
+      <div class="kicker">Harmonic pattern drill</div>
       <h1>Fibonacci Pattern Trainer</h1>
-      <div class="sub">Fresh charts with Pesavento's patterns hidden inside. Measure them, plan the trade with the updated rules and the T1–T4 target ladder, get graded. <a href="./">Open the study guide</a></div>
+      <div class="sub">Fresh charts with Pesavento's patterns and the modern harmonic family hidden inside. Measure them, plan the trade with the guide's rules and the T1–T4 target ladder, get graded. <a href="./">Open the study guide</a></div>
     </div>
     <div class="hdr-right"><div class="statchips" id="statchips"></div><button type="button" class="btn primary" id="newchart" title="Shortcut: N">New chart</button></div>
   </header>
@@ -213,7 +216,9 @@ td.n,th.n{text-align:right;font-family:var(--font-mono);font-variant-numeric:tab
       <div class="seg" id="set-level"><button type="button" data-v="easy">Easy</button><button type="button" data-v="normal">Normal</button><button type="button" data-v="hard">Hard</button></div></div>
     <div class="setgroup"><label class="lbl" for="set-market">Market</label>
       <select id="set-market"><option value="NQ">NQ futures</option><option value="ES">ES futures</option><option value="CL">Crude oil</option><option value="GEN">Generic stock</option></select></div>
-    <div class="setgroup"><span class="lbl">Patterns</span><div class="pchips" id="set-types"></div></div>
+    <div class="setgroup"><span class="lbl">Patterns</span>
+      <div class="ptypes"><div class="seg" id="set-group"><button type="button" data-g="all">All</button><button type="button" data-g="classic">Pesavento only</button><button type="button" data-g="modern">Modern only</button></div>
+      <div class="pchips" id="set-types"></div></div></div>
   </div>
 
   <div class="app">
@@ -228,7 +233,7 @@ td.n,th.n{text-align:right;font-family:var(--font-mono);font-variant-numeric:tab
         <button type="button" class="tool" data-tool="hline" title="Shortcut: H">H-line</button>
         <button type="button" class="tool" data-tool="measure" title="Shortcut: M">Measure</button>
         <span class="tsep"></span>
-        <button type="button" class="tool" data-tool="erase">Erase</button>
+        <button type="button" class="tool" data-tool="erase" title="Remove the selected drawing, or click near one to remove it">Erase</button>
         <button type="button" class="tool" id="undo" title="Shortcut: Z">Undo</button>
         <button type="button" class="tool" id="clear">Clear</button>
         <span class="tsep"></span>
@@ -244,13 +249,14 @@ td.n,th.n{text-align:right;font-family:var(--font-mono);font-variant-numeric:tab
           <g id="g-overlay"></g>
           <g id="g-teach"></g>
           <g id="g-draw"></g>
+          <g id="g-handles"></g>
         </g>
         <g id="g-labels"></g>
         <g id="g-axis-tags"></g>
         <g id="g-dyn"></g>
       </svg></div>
       <div class="chartfoot"><span class="hint" id="hint">Pick a tool to measure swings. Magnet snaps clicks to bar highs and lows.</span><span class="mono" id="meta"></span></div>
-      <div class="chartfoot keys" style="padding-top:2px"><span>Keys: V cursor · F fib · E extension · X XABCD · T trend · H line · M measure · Z undo · Esc cancel · 1–7 choose · Enter check/next · N new chart</span></div>
+      <div class="chartfoot keys" style="padding-top:2px"><span>Keys: V cursor · F fib · E extension · X XABCD · T trend · H line · M measure · Del remove selected · Z undo · Esc back to cursor · 1–7 choose · Enter check/next · N new chart</span></div>
     </section>
     <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
@@ -260,7 +266,7 @@ td.n,th.n{text-align:right;font-family:var(--font-mono);font-variant-numeric:tab
     <div class="stattables" id="stattables"></div>
     <p class="note">Stats are kept in this browser only. <button type="button" class="btn" id="resetstats" style="margin-left:6px">Reset stats</button></p>
   </details>
-  <p class="disc"><b>Educational practice tool only.</b> The charts are randomly generated, not real market data. Nothing here is financial, investment or trading advice: the grades, targets and position sizes follow the study guide's rules for practice, not as recommendations. Trading futures, stocks and other leveraged products carries a high risk of loss, and you can lose more than you deposit. Not affiliated with or endorsed by Larry Pesavento, Leslie Jouflas or their publishers.</p>
+  <p class="disc"><b>Educational practice tool only.</b> The charts are randomly generated, not real market data. Nothing here is financial, investment or trading advice: the grades, targets and position sizes follow the study guide's rules for practice, not as recommendations. Trading futures, stocks and other leveraged products carries a high risk of loss, and you can lose more than you deposit. Not affiliated with or endorsed by Larry Pesavento, Leslie Jouflas, Scott Carney or their publishers. Pattern names such as Bat, Crab, Shark and 5-0 are trademarks of their owner and are used only to identify the patterns.</p>
 </div>
 <script>
 /* =====================================================================
@@ -282,7 +288,14 @@ const TYPES = {
   reaction: { name: 'Reaction', pat: 'Patterns 5 & 6', ch: 'Ch. 10', pdf: '1997 pp. 69–74 · 2007 Ch. 8' },
   extension: { name: 'Extension', pat: 'Patterns 7 & 8', ch: 'Ch. 11', pdf: '1997 pp. 75–83 · 2007 Ch. 6' },
   drives: { name: 'Three drives', pat: 'Patterns 9 & 10', ch: 'Ch. 12', pdf: '1997 pp. 84–91 · 2007 Ch. 7' },
-  butterfly: { name: 'Butterfly', pat: 'Bonus pattern', ch: 'Ch. 13', pdf: '1997 pp. 103–107 · 2007 Ch. 6' }
+  butterfly: { name: 'Butterfly', pat: 'Bonus pattern', ch: 'Ch. 13', pdf: '1997 pp. 103–107 · 2007 Ch. 6' },
+  bat: { name: 'Bat', pat: 'Modern family', ch: 'Ch. 22', pdf: 'Carney 2001' },
+  altbat: { name: 'Alternate Bat', pat: 'Modern family', ch: 'Ch. 23', pdf: 'Carney 2003' },
+  crab: { name: 'Crab', pat: 'Modern family', ch: 'Ch. 25', pdf: 'Carney 2000' },
+  deepcrab: { name: 'Deep Crab', pat: 'Modern family', ch: 'Ch. 26', pdf: 'Carney 2001' },
+  cypher: { name: 'Cypher', pat: 'Modern family', ch: 'Ch. 27', pdf: 'Oglesbee' },
+  shark: { name: 'Shark', pat: 'Modern family', ch: 'Ch. 28', pdf: 'Carney 2011' },
+  five0: { name: '5-0', pat: 'Modern family', ch: 'Ch. 29', pdf: 'Carney 2007' }
 };
 
 function rng(seed) {
@@ -477,6 +490,102 @@ GEN.butterfly = (r, o) => {
   };
 };
 
+/* ---------- modern harmonic family (guide Part V) ----------
+   Same u-scale as the guide's projector: first point = 0, second point = 1.
+   Ratios, zones and stops are the projector's. PRZ = the defining level plus the nearest
+   allowed BC projection and AB=CD when they land within .10 of it. */
+const MOD = {
+  bat: { fam: 'xa', N: ['X', 'A', 'B', 'C', 'D'], d: 0.886, bc: [1.618, 2.618], ab: [1.272, 1], stopU: -0.03 },
+  altbat: { fam: 'xa', N: ['X', 'A', 'B', 'C', 'D'], d: 1.13, bc: [2, 3.618], ab: [1.618], stopU: -0.282 },
+  crab: { fam: 'xa', N: ['X', 'A', 'B', 'C', 'D'], d: 1.618, bc: [2.24, 3.618], ab: [1.618, 1.272], buf: 0.05 },
+  deepcrab: { fam: 'xa', N: ['X', 'A', 'B', 'C', 'D'], d: 1.618, bc: [2.24, 3.618], ab: [1.272, 1], buf: 0.05 },
+  cypher: { fam: 'cypher', N: ['X', 'A', 'B', 'C', 'D'] },
+  shark: { fam: 'shark', N: ['X', 'A', 'B', 'C', 'D'] },
+  five0: { fam: 'five0', N: ['X', 'A', 'B', 'C', 'D'] }
+};
+const isModern = t => !!MOD[t];
+const FIBX = [1.13, 1.272, 1.414, 1.618, 2.0, 2.24, 2.618, 3.14, 3.618];
+const closest = (x, list) => list.reduce((b, v) => Math.abs(v - x) < Math.abs(b - x) ? v : b, list[0]);
+/* zone for the four patterns completed by an XA level */
+function xaZone(m, B, C) {
+  const lv = 1 - m.d, AB = 1 - B, BC = C - B;
+  const kBC = closest((C - lv) / BC, FIBX.filter(k => k >= m.bc[0] && k <= m.bc[1])), kAB = closest((C - lv) / AB, m.ab);
+  const uBC = C - kBC * BC, uAB = C - kAB * AB;
+  const pts = [lv].concat([uBC, uAB].filter(u => Math.abs(u - lv) <= 0.1));
+  return { lv, kBC, kAB, uBC, uAB, lo: Math.min(...pts), hi: Math.max(...pts), nBC: (C - lv) / BC, nAB: (C - lv) / AB };
+}
+/* assemble pivots, trade and outcome from five u-values; K rescales tall patterns to the market's usual swing size */
+function modernOut(r, o, type, u, T, x) {
+  const N = MOD[type].N, K = x.K || 1, E = u[4], end = x.ref, S = x.stop;
+  const lead = x.lead || leadIn(r, u[0] * K, true, o.decoys, rf(r, 0.45, 0.65) * (x.leadK || 1));
+  const items = lead.concat(u.map((v, i) => [v * K, T[i], N[i]]));
+  return {
+    items, meta: Object.assign({ modern: true, stopU: S }, x.meta), completion: N[4],
+    trade: { entry: E * K, stop: S * K, targets: ladder(E * K, end * K, 1), labels: x.labels },
+    success: { to: (E + rf(r, 0.72, 1.06) * (end - E)) * K },
+    fail: { bounce: failBounce(r, E * K, end * K), to: (S - rf(r, 0.25, 0.4)) * K },
+    pSuccess: x.p
+  };
+}
+const AD_L = ['.382 AD', '.618 AD', '.786 AD', 'back to A'], CD_L = ['.382 CD', '.618 CD', '.786 CD', 'back to C'];
+function xaGen(type, combos, p, K, timing) {
+  return (r, o) => {
+    const m = MOD[type]; let b, c, B, C, D, z, n = 0;
+    do {                                                    // stay inside the guide's BC-projection range
+      [b, c] = pick(r, o.level === 'easy' ? combos.filter(q => q[2]) : combos);
+      const j = n++ > 30 ? 0 : o.j;
+      B = 1 - jit(r, b, j * 0.8); C = B + jit(r, c, j * 0.8) * (1 - B); D = 1 - jit(r, m.d, j * 0.35);
+      z = xaZone(m, B, C);
+    } while (n < 60 && (z.nBC < m.bc[0] * 0.98 || z.nBC > m.bc[1] * 1.02 + 0.03));
+    const stop = m.buf ? Math.min(z.lo, D) - m.buf : m.stopU;
+    return modernOut(r, o, type, [0, 1, B, C, D], timing(r), { K, ref: 1, stop, labels: AD_L, p, meta: { b, c, zone: z } });
+  };
+}
+const TX = (a, b, c, d) => r => [ri(r, 4, 6), ri(r, ...a), ri(r, ...b), ri(r, ...c), ri(r, ...d)];
+GEN.bat = xaGen('bat', [[0.5, 0.5], [0.5, 0.618, 1], [0.5, 0.786, 1], [0.5, 0.886], [0.382, 0.886, 1], [0.382, 0.786]], 0.62, 1, TX([8, 12], [4, 6], [4, 6], [7, 10]));
+GEN.altbat = xaGen('altbat', [[0.382, 0.886, 1], [0.382, 0.786, 1]], 0.5, 0.95, TX([8, 12], [4, 6], [4, 5], [9, 13]));
+GEN.crab = xaGen('crab', [[0.618, 0.618, 1], [0.618, 0.707], [0.618, 0.786, 1], [0.618, 0.886], [0.5, 0.886]], 0.43, 0.75, TX([8, 11], [4, 6], [4, 6], [9, 13]));
+GEN.deepcrab = xaGen('deepcrab', [[0.886, 0.382], [0.886, 0.5, 1], [0.886, 0.618, 1]], 0.43, 0.75, TX([8, 11], [5, 8], [4, 6], [9, 13]));
+
+GEN.cypher = (r, o) => {
+  const b = pick(r, [0.382, 0.5, 0.618]), c = pick(r, [1.272, 1.414]);
+  const B = 1 - jit(r, b, o.j), C = jit(r, c, o.j * 0.5), D = C * (1 - jit(r, 0.786, o.j * 0.5));
+  return modernOut(r, o, 'cypher', [0, 1, B, C, D], [ri(r, 4, 6), ri(r, 7, 11), ri(r, 4, 6), ri(r, 6, 9), ri(r, 8, 11)],
+    { K: 0.9, ref: C, stop: -0.03, labels: CD_L, p: 0.58, meta: { b, c } });
+};
+/* labelled X, A, B, C, D like the other patterns (Carney writes 0, X, A, B, C): completes at .886–1.13 of XA where 1.618–2.24 of BC overlaps.
+   In this function a, A = the pullback (point B), B = point C and C = point D. */
+GEN.shark = (r, o) => {
+  let a, k, A, B, C, m, n = 0;
+  do {
+    a = pick(r, [0.5, 0.618, 0.382, 0.707]); k = pick(r, [1.13, 1.272, 1.414, 1.618]);
+    A = 1 - jit(r, a, o.j); B = A + jit(r, k, o.j * 0.5) * (1 - A);
+    C = 1 - (o.level === 'easy' ? pick(r, [0.886, 1]) : rf(r, 0.886, 1.02));
+    m = (B - C) / (B - A);
+  } while ((m < 1.63 || m > 2.22 || B - 1 < 0.06) && n++ < 400);
+  return modernOut(r, o, 'shark', [0, 1, A, B, C], [ri(r, 4, 6), ri(r, 8, 11), ri(r, 4, 6), ri(r, 5, 8), ri(r, 8, 11)],
+    { K: 1, ref: B, stop: -0.16, labels: CD_L, p: 0.52, meta: { a, k, m, uB: B, uAB: B - A } });
+};
+GEN.five0 = (r, o) => {
+  const e = pick(r, o.level === 'easy' ? [1.272, 1.618] : [1.13, 1.272, 1.414, 1.618]), g = pick(r, [2, 2.24]);
+  const B = 1 - jit(r, e, o.j * 0.5), AB = 1 - B, BC = jit(r, g, o.j * 0.5) * AB, C = B + BC, D = C - jit(r, 0.5, o.j * 0.5) * BC;
+  const K = 0.55, z0 = rf(r, 1.2, 1.4);
+  const lead = [[(z0 - 0.7) * K, 0], [z0 * K, ri(r, 4, 6), '0']];
+  return modernOut(r, o, 'five0', [0, 1, B, C, D], [ri(r, 5, 7), ri(r, 5, 7), ri(r, 6, 8), ri(r, 10, 13), ri(r, 6, 8)],
+    { K, lead, ref: C, stop: C - 0.618 * BC - 0.03, labels: CD_L, p: 0.55, meta: { e, g } });
+};
+
+/* every bar stays between the two pivots of its leg */
+function legsClean(piv, bars) {
+  const t0 = bars[0].t;
+  for (let i = 0; i + 1 < piv.length; i++) {
+    if (!piv[i].role || !piv[i + 1].role) continue;
+    const lo = Math.min(piv[i].p, piv[i + 1].p) - 1e-6, hi = Math.max(piv[i].p, piv[i + 1].p) + 1e-6;
+    for (let t = piv[i].t; t <= piv[i + 1].t; t++) if (bars[t - t0].l < lo || bars[t - t0].h > hi) return false;
+  }
+  return true;
+}
+
 /* ---------- assemble a scenario: orientation, outcome path, prices, bars ---------- */
 function buildScenario(type, opts) {
   const seed = opts.seed;
@@ -507,7 +616,7 @@ function buildScenario(type, opts) {
   const sgn = buy ? 1 : -1;
   const mk = MARKETS[opts.market];
   const tick = mk.tick;
-  const U = rf(r, mk.leg[0], mk.leg[1]);
+  const U = rf(r, mk.leg[0] + (isModern(type) ? 0.45 * (mk.leg[1] - mk.leg[0]) : 0), mk.leg[1]);   // modern legs start larger so tick rounding can't move a ratio
   const P0 = rf(r, mk.base[0], mk.base[1]);
   const toP = v => Math.round((P0 + sgn * v * U) / tick) * tick;
   const piv = all.map(p => ({ t: p.t, p: toP(p.v), role: p.role }));
@@ -517,7 +626,10 @@ function buildScenario(type, opts) {
   const meta = Object.assign({}, g.meta);
   let sessionT = null;
   if (meta.openVar) { const X = piv.find(p => p.role === 'X'); gaps[X.t] = X.p; sessionT = X.t; }
-  const bars = genBars(piv, { seed: seed ^ 0x9e3779b9, noise: opts.level === 'hard' ? 0.38 : 0.32, gaps, tick });
+  const mkBars = k => genBars(piv, { seed: (seed ^ 0x9e3779b9) + k * 7919, noise: opts.level === 'hard' ? 0.38 : 0.32, gaps, tick });
+  let bars = mkBars(0);
+  /* modern patterns: redraw the bars if one pokes past the swing next to it */
+  if (isModern(type)) for (let k = 1; k < 25 && !legsClean(piv, bars); k++) bars = mkBars(k);
   const roles = {};
   let start = null;
   piv.forEach(p => { if (p.role === 'S') start = p; else if (p.role) roles[p.role] = p; });
@@ -613,7 +725,7 @@ const MICRO = {
 function fmtNum(p, dec) { return p.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
 const usd = x => '$' + x.toLocaleString('en-US', { minimumFractionDigits: Math.abs(x % 1) > 1e-9 ? 2 : 0, maximumFractionDigits: 2 });
 
-function buildRound(s, mode) {
+function buildRound(s, mode, pool) {
   const R = s.roles, sg = s.buy ? -1 : 1, tick = s.tick, dec = s.mk.dec;
   const f = p => fmtNum(p, dec);
   const fd = d => s.mk.unit === '$' ? '$' + fmtNum(Math.abs(d), dec) : fmtNum(Math.abs(d), dec) + ' pts';
@@ -626,7 +738,7 @@ function buildRound(s, mode) {
   const plus = sg < 0 ? '+' : '−';
   const T = TYPES[s.type];
   const patNo = { abcd: s.buy ? 2 : 1, gartley: s.buy ? 3 : 4, reaction: s.buy ? 5 : 6, extension: s.buy ? 7 : 8, drives: s.buy ? 10 : 9, butterfly: null }[s.type];
-  const patName = patNo ? `Pattern ${patNo}` : 'the Butterfly';
+  const patName = patNo ? `Pattern ${patNo}` : `the ${T.name}`;
   const last = s.bars[s.bars.length - 1].t;
   const tolOf = (len, frac) => Math.max(2 * tick, frac * len);
   const H = (p, text, cls) => ({ k: 'h', p, text, cls: cls || 'level' });
@@ -649,11 +761,25 @@ function buildRound(s, mode) {
 
   const steps = [];
   const IDS = [['abcd', 'AB = CD'], ['gartley', 'Gartley 222'], ['butterfly', 'Butterfly'], ['reaction', 'Reaction (Pattern 5/6)'], ['extension', 'Extension (Pattern 7/8)'], ['drives', 'Three drives'], ['none', 'No valid pattern']];
+  /* when modern patterns are switched on, the choices are the answer plus its closest look-alikes */
+  const LOOK = {
+    abcd: ['gartley', 'bat', 'five0', 'reaction'], gartley: ['bat', 'butterfly', 'crab', 'abcd'], reaction: ['extension', 'abcd', 'gartley', 'bat'],
+    extension: ['reaction', 'butterfly', 'altbat', 'drives'], drives: ['extension', 'five0', 'butterfly', 'abcd'], butterfly: ['altbat', 'crab', 'gartley', 'deepcrab'],
+    bat: ['gartley', 'altbat', 'crab', 'butterfly'], altbat: ['bat', 'butterfly', 'crab', 'gartley'], crab: ['deepcrab', 'altbat', 'bat', 'gartley'],
+    deepcrab: ['crab', 'bat', 'altbat', 'gartley'], cypher: ['shark', 'gartley', 'bat', 'five0'], shark: ['cypher', 'five0', 'bat', 'altbat'], five0: ['shark', 'cypher', 'drives', 'gartley']
+  };
+  const idOptions = () => {
+    if (!(pool || []).some(isModern) && !isModern(s.type)) return IDS.map(([v, l]) => opt(v, l));
+    let look = LOOK[s.type];
+    /* a Butterfly that runs to 1.618 of XA can also measure as a Crab, so don't offer both */
+    if (s.type === 'butterfly' && s.meta.e > 1.5) look = ['altbat', 'gartley', 'bat', 'drives'];
+    return shuf([s.type].concat(look)).map(k => opt(k, TYPES[k].name)).concat([opt('none', 'No valid pattern')]);
+  };
 
   /* ---------- the trade ladder ---------- */
   const TG = s.trade.targets, TL = s.trade.labels;
-  const legName = { abcd: 'A→D', gartley: 'A→D', butterfly: 'A→D', reaction: 'the 1→A pullback', extension: 'the 1→A drop', drives: 'the whole move from the start of drive 1 to point 3' }[s.type];
-  const legLen = s.type === 'drives' ? Math.abs(R['3'].p - s.start.p) : (s.type === 'reaction' || s.type === 'extension') ? leg('1', 'A') : leg('A', 'D');
+  const legName = { abcd: 'A→D', gartley: 'A→D', butterfly: 'A→D', reaction: 'the 1→A pullback', extension: 'the 1→A drop', drives: 'the whole move from the start of drive 1 to point 3', cypher: 'C→D', five0: 'C→D', shark: 'C→D' }[s.type] || 'A→D';
+  const legLen = s.type === 'drives' ? Math.abs(R['3'].p - s.start.p) : (s.type === 'reaction' || s.type === 'extension') ? leg('1', 'A') : (s.type === 'cypher' || s.type === 'five0' || s.type === 'shark') ? leg('C', 'D') : leg('A', 'D');
   const ladderTeach = () => [H(s.trade.entry, `${act} ${f(s.trade.entry)}`, 'open'), H(s.trade.stop, 'stop  ' + f(s.trade.stop), 'stop')]
     .concat(TG.map((p, i) => H(p, `T${i + 1} ${TL[i]}  ${f(p)}`, 'target')));
   const t4Text = () => (s.type === 'butterfly' || s.type === 'drives') ? `T4 is a 1.272 extension of ${s.type === 'drives' ? 'the move' : 'AD'}, past ${s.type === 'drives' ? 'where drive 1 started' : 'A'} (${f(TG[3])})` : `T4 is ${TL[3]} (${f(TG[3])})`;
@@ -725,10 +851,14 @@ function buildRound(s, mode) {
       case 'reaction': return `A thrust from X to 1 (${nb('X', '1')} bars), then one clean pullback to A at ${r3(leg('1', 'A') / leg('X', '1'))} of the thrust with no swings inside (${patName}).`;
       case 'extension': return `After X→1, price came back through X and reversed at ${r3(leg('1', 'A') / leg('X', '1'))} × X→1 measured from 1 (${patName}).`;
       case 'drives': return `Three pushes, each beating the last: drive 2 = ${r3(leg('A', '2') / leg('1', 'A'))} × pullback A and drive 3 = ${r3(leg('C', '3') / leg('2', 'C'))} × pullback C, taking ${nb('A', '2')} and ${nb('C', '3')} bars (${patName}).`;
+      case 'cypher': return `B pulled back ${r3(leg('A', 'B') / leg('X', 'A'))} of XA, C broke past A to ${r3(leg('X', 'C') / leg('X', 'A'))} of XA measured from X, and D completed at ${r3(leg('C', 'D') / leg('X', 'C'))} of the whole X→C swing. That is the Cypher.`;
+      case 'shark': return `C broke past A at ${r3(leg('B', 'C') / leg('A', 'B'))} × A→B, then D ran back to ${r3(leg('A', 'D') / leg('X', 'A'))} of XA, which is ${r3(leg('C', 'D') / leg('B', 'C'))} × B→C. That is the Shark. (Carney labels the same five points 0, X, A, B, C.)`;
+      case 'five0': return `B broke past X at ${r3(leg('A', 'B') / leg('X', 'A'))} × X→A, B→C was the longest leg at ${r3(leg('B', 'C') / leg('A', 'B'))} × A→B and passed A, and D retraced ${r3(leg('C', 'D') / leg('B', 'C'))} of B→C. That is the 5-0.`;
+      default: return `B sits at ${r3(leg('A', 'B') / leg('X', 'A'))} of XA, C stayed inside A at ${r3(leg('B', 'C') / leg('A', 'B'))} of A→B, and D completed at ${r3(leg('A', 'D') / leg('X', 'A'))} of XA, ${r3(leg('C', 'D') / leg('B', 'C'))} × B→C. That makes it ${s.type === 'altbat' ? 'an' : 'a'} ${T.name}.${s.type === 'crab' || s.type === 'deepcrab' ? ' Pesavento’s wider rules would also accept this as a Butterfly completing at 1.618.' : ''}`;
     }
   }
   const idQ = () => mc({
-    tag: 'Identify', text: 'Which of the book’s patterns has just completed?', options: IDS.map(([v, l]) => opt(v, l)),
+    tag: 'Identify', text: 'Which pattern has just completed?', options: idOptions(),
     answer: s.type === 'gartley' && s.meta.trap ? 'none' : s.type,
     explain: () => describe(), ref: `${T.ch} · ${T.pdf}`, revealRoles: true,
     teach: [{ k: 'roles' }]
@@ -743,8 +873,118 @@ function buildRound(s, mode) {
     });
   };
 
+  /* =================== modern harmonic family =================== */
+  if (isModern(s.type)) {
+    const M = MOD[s.type], [p0, p1, p2, p3, p4] = M.N, me = s.meta;
+    const XA = leg(p0, p1), AB = leg(p1, p2), BC = leg(p2, p3), CD = leg(p3, p4);
+    const u2p = u => Math.round((R[p0].p + (R[p1].p - R[p0].p) * u) / tick) * tick;
+    const dir = s.buy ? 'bullish' : 'bearish', art = /^[AEIOU5]/.test(T.name) ? 'an' : 'a';   // "an Alternate Bat"
+    const nm = s.type === 'five0' ? 'a 5-0' : `${art} ${T.name}`;
+    const rB = AB / XA, rC = BC / AB, rD = leg(p1, p4) / XA;
+    const Bl = [0.382, 0.5, 0.618, 0.786, 0.886], Xl = [1.13, 1.272, 1.414, 1.618];
+    const ref = (x) => `${T.ch} · ${x}`;
+    const z = me.zone;
+    let measure, family, project, risk, rules, spotRatio, intro;
+
+    if (M.fam === 'xa') {
+      const lvP = u2p(z.lv), dTxt = r3(M.d);
+      const bn = nearest(rB, Bl);
+      intro = `A ${away} from X to A (${nb('X', 'A')} bars), a pullback to B and a bounce to C that stayed inside A. Several modern patterns start this way, and B narrows the list.`;
+      measure = mc({ tag: 'Measure', text: 'B retraced what fraction of X→A?', options: ratioOpts(Bl), answer: bn,
+        explain: () => `X→A = ${fd(XA)}, A→B = ${fd(AB)}: ${r3(rB)}, closest to ${r3(bn)}. In the modern family B does the sorting before D prints: .886 points to a Deep Crab, .382–.50 to a Bat, .382–.618 to a Crab, and .382 or less leaves room for an Alternate Bat.`,
+        ref: ref('B point'), teach: [SEG('X', 'B', r3(rB))] });
+      /* which patterns does this B still allow? (guide ranges) */
+      const BR = { bat: [0.382, 0.5], altbat: [0.236, 0.382], crab: [0.382, 0.618], deepcrab: [0.886, 0.886], gartley: [0.382, 0.786], butterfly: [0.382, 0.95] };
+      const ok = k => bn >= BR[k][0] - 1e-9 && bn <= BR[k][1] + 1e-9;
+      const rt = k => k === 'deepcrab' ? '.886' : k === 'altbat' ? '.382 or less' : k === 'butterfly' ? '.382 up to X' : `${r3(BR[k][0])}–${r3(BR[k][1])}`;
+      const F = [s.type].concat(shuffle(Object.keys(BR).filter(k => ok(k) && k !== s.type), s.seed ^ 0x77)), X0 = shuffle(Object.keys(BR).filter(k => !ok(k)), s.seed ^ 0x99);
+      const lb = k => opt(k, TYPES[k].name);
+      const why = () => `The guide's B ranges, as fractions of XA: ${Object.keys(BR).map(k => `${TYPES[k].name} ${rt(k)}`).join(', ')}. With B at ${r3(bn)}, what can still complete is: ${F.map(k => TYPES[k].name).join(', ')}. C and D decide between them.`;
+      family = F.length >= 3
+        ? mc({ tag: 'Validate', text: `With B at ${r3(bn)}, which of these is already ruled out?`, options: shuf(F.slice(0, 3).concat(X0[0]).map(lb)), answer: X0[0], explain: why, ref: 'Ch. 20 · Ch. 34 · Cheat sheet' })
+        : mc({ tag: 'Validate', text: `With B at ${r3(bn)}, which of these can still complete?`, options: shuf([s.type].concat(X0.slice(0, 3)).map(lb)), answer: s.type, explain: why, ref: 'Ch. 20 · Ch. 34 · Cheat sheet' });
+      const bcP = u2p(z.uBC), abP = u2p(z.uAB), minAB = s.type === 'altbat' || s.type === 'crab';
+      project = pq({ tag: 'Project', text: `If this becomes ${nm}, where does D complete? Click the chart or type the price.`, lo: lvP, hi: lvP, tol: tolOf(XA, 0.02),
+        explain: () => `The ${T.name} is defined by D at ${dTxt} of XA, measured from A: ${f(R.A.p)} ${sg < 0 ? '−' : '+'} ${dTxt} × ${fd(XA)} = <b>${f(lvP)}</b>. Then check what lands near it:<br>• ${r3(z.kBC)} × BC projected from C: ${f(bcP)}<br>• ${z.kAB === 1 ? 'AB = CD' : r3(z.kAB) + ' × AB from C'}: ${f(abP)}${minAB && Math.abs(z.uAB - z.lv) > 0.1 ? ' (a minimum that prints on the way, not part of the zone)' : ''}<br>The ones that agree with ${dTxt} form the PRZ.`,
+        ref: ref('D completion') + ' · Ch. 32', teach: [Z(u2p(z.lo), u2p(z.hi), 'PRZ'), H(R.X.p, 'X  ' + f(R.X.p), 'open'), H(lvP, `${dTxt} XA  ${f(lvP)}`, 'core'), H(bcP, `${r3(z.kBC)} BC  ${f(bcP)}`), H(abP, `${z.kAB === 1 ? 'AB=CD' : r3(z.kAB) + ' AB'}  ${f(abP)}`)] });
+      spotRatio = mc({ tag: 'Measure', text: 'How far did D travel, as a fraction of X→A measured from A?', options: ratioOpts([0.618, 0.786, 0.886, 1.13, 1.272, 1.618]), answer: M.d,
+        explain: () => `X→A = ${fd(XA)}, A→D = ${fd(leg('A', 'D'))}: ${r3(rD)}, closest to ${dTxt}. The D level names the pattern once B fits: .786 Gartley, .886 Bat, 1.13 Alternate Bat, 1.272 Butterfly, 1.618 Crab or Deep Crab.`, ref: ref('D completion'), teach: [{ k: 'roles' }, SEG('X', 'D', r3(rD))] });
+    }
+    const stopP = s.trade.stop;
+    const riskMc = (ans, others, expl, teach) => mc({ tag: 'Risk', text: `Where does the stop go for ${nm}?`, options: shuf([opt('ok', ans)].concat(others.map((t, i) => opt('n' + i, t)))), answer: 'ok', explain: () => expl, ref: ref('Stop') + ' · Ch. 32', teach: teach || [H(stopP, 'stop  ' + f(stopP), 'stop')] });
+    const rule = (text, ans, others, expl, sec, tag) => mc({ tag: tag || 'Rules', text, options: shuf([opt('ok', ans)].concat(others.map((t, i) => opt('n' + i, t)))), answer: 'ok', explain: () => expl, ref: sec || T.ch });
+    const X27 = u2p(-0.272), X13 = u2p(-0.13), X618 = u2p(-0.618);
+
+    if (s.type === 'bat') {
+      risk = riskMc(`Just ${beyond} X`, ['Just past the .786 XA level', 'Past the 1.618 XA level', 'Beyond C'], `Just ${beyond} X (${f(R.X.p)}). D at .886 sits so close to X that the stop is small next to the targets, which is most of the Bat's appeal. The .786 level is already behind price at D.`);
+      rules = [rule('Price closes through X. Which levels are the next harmonic stops?', '1.13, then 1.618 of XA', ['.786, then .618 of XA', '2.0, then 2.618 of XA', 'None: the move is random'], `A Bat that closes through X is void, and the next stops are the Alternate Bat's 1.13 (${f(X13)}) and the Crab's 1.618 (${f(X618)}).`, 'Ch. 22 · Ch. 32'),
+        rule('What separates a Bat from a Gartley?', 'A shallower B and a deeper D', ['A deeper B and a shallower D', 'C trading past A', 'D finishing beyond X'], 'A Bat has B under .618 (ideally .382–.50) and D at .886 of XA. Carney’s Gartley has B at .618 and D at .786. Decide from B, before C forms, so you aren’t tempted to relabel the pattern after D.')];
+    }
+    if (s.type === 'altbat') {
+      risk = riskMc('Past the 1.27 XA level', [`Just ${beyond} X`, 'Past the 2.0 XA level', 'Beyond C'], `Past 1.27 of XA (${f(X27)}). D is already ${beyond} X, so X can't be the stop. The narrow band between 1.13 and 1.27 is all the room the pattern gets.`);
+      rules = [rule('The 1.618 AB=CD prints before price reaches D. How do you read it?', 'As a minimum the pattern has to pass', ['As the entry: act there instead of at D', 'As proof the pattern has failed', 'As the first target'], 'With B at .382, C→D has to cover roughly two to three times AB to reach 1.13 of XA, so the 1.618 AB=CD always prints first. It is a minimum on the way, not part of the cluster at D.'),
+        rule('A Bat and an Alternate Bat can both have B at .382. What tells them apart?', 'D: .886 for the Bat, 1.13 for the Alternate Bat', ['C: only the Bat keeps C inside A', 'The number of bars from X to A', 'Nothing: they are the same pattern'], `The Bat holds inside X at .886 of XA. The Alternate Bat runs just past X to 1.13 (${f(X13)}).`)];
+    }
+    if (s.type === 'crab') {
+      risk = riskMc('Just past the PRZ', [`Just ${beyond} X`, 'Past the 2.618 XA level', 'Beyond C'], `Just past the zone (${f(stopP)}). X is far behind price at 1.618, so it can't be the stop. The tight zone is why the stop is so small, and also why a spike can take it out.`);
+      rules = [rule('Which measurement matters least in a Crab?', 'The AB=CD', ['The 1.618 XA level', 'The BC projection', 'B at .382–.618'], 'Carney ranks the AB=CD as the weakest of the Crab’s three measurements. The focus is 1.618 of XA, paired with an extreme BC projection of 2.24 to 3.618.'),
+        rule('Price spikes through the 1.618 level inside a single bar. What does the guide say?', 'Normal for a Crab: judge the zone and wait one bar', ['The Crab is void at the first tick through', 'Double the position', 'Switch to a stop beyond C'], 'Spikes are the norm in this pattern, so waiting one bar and watching the zone rather than one price both matter more here than anywhere else.')];
+    }
+    if (s.type === 'deepcrab') {
+      risk = riskMc('Just past the PRZ', [`Just ${beyond} X`, 'Past the 2.618 XA level', 'Beyond C'], `Just past the zone (${f(stopP)}), the same as the regular Crab. X is already far behind price at 1.618. Expect volatile, choppy trade inside the zone.`);
+      rules = [rule('What separates a Deep Crab from a Crab?', 'B: .886 of XA instead of .382–.618', ['D: 2.0 of XA instead of 1.618', 'C trades past A', 'The stop goes beyond X'], 'Both complete at 1.618 of XA. The Deep Crab’s B is at .886, so A→B nearly erases X→A before C forms.'),
+        rule('How does the AB=CD count in a Deep Crab, compared with a regular Crab?', 'It carries more weight: a 1.27 AB=CD tends to land near D', ['It is ignored in both', 'It carries less weight', 'It has to be exactly 1.618'], 'In the regular Crab the AB=CD prints well before D. In the Deep Crab it tends to sit near D, typically as a 1.27, so Carney weighs it more heavily.')];
+    }
+    if (s.type === 'cypher') {
+      const XC = leg('X', 'C'), rc = XC / XA, Cl = [1, 1.13, 1.272, 1.414, 1.618], cn = nearest(rc, Cl), dP = Math.round((R.C.p + sg * 0.786 * XC) / tick) * tick;
+      intro = `A ${away} from X to A (${nb('X', 'A')} bars), a pullback to B, then C broke past A.`;
+      measure = mc({ tag: 'Measure', text: 'Measured from X, C reached what multiple of X→A?', options: ratioOpts(Cl), answer: cn,
+        explain: () => `X→A = ${fd(XA)}, X→C = ${fd(XC)}: ${r3(rc)}, closest to ${r3(cn)}. A Cypher needs C at 1.272–1.414 of XA measured from X, with B at .382–.618 (here ${r3(rB)}). Some practitioners measure B→C against A→B instead, which puts C in a different place.`, ref: ref('Two ways to measure C'), teach: [SEG('X', 'C', r3(rc))] });
+      family = rule('C has traded past A. What does that rule out?', 'The Gartley, Bat and Crab', ['The Cypher', 'The Shark', 'Nothing: C can go anywhere'], 'In the Gartley, Bat, Butterfly and Crab families C has to stay inside A. A C beyond A leaves the Cypher and the Shark (a 5-0 also needs B past X).', 'Ch. 20 · Three questions', 'Validate');
+      project = pq({ tag: 'Project', text: 'If this becomes a Cypher, where does D complete? Click the chart or type the price.', lo: dP, hi: dP, tol: tolOf(XA, 0.02), alt: [{ p: at('A', 0.786, XA), text: '.786 of XA, but a Cypher measures from C' }],
+        explain: () => `D is .786 of the whole X→C swing, not of X→A: ${f(R.C.p)} ${sg < 0 ? '−' : '+'} .786 × ${fd(XC)} = <b>${f(dP)}</b>. Measuring from X to C is the pattern's signature.`, ref: ref('D completion'), teach: [H(dP, '.786 XC  ' + f(dP), 'core'), H(R.X.p, 'X  ' + f(R.X.p), 'open')] });
+      spotRatio = mc({ tag: 'Measure', text: 'D retraced what fraction of the whole X→C swing?', options: ratioOpts([0.5, 0.618, 0.786, 0.886]), answer: 0.786, explain: () => `X→C = ${fd(XC)}, C→D = ${fd(CD)}: ${r3(CD / XC)}. A Cypher completes at .786 of XC.`, ref: ref('D completion'), teach: [{ k: 'roles' }] });
+      risk = riskMc(`Just ${beyond} X`, ['Just past the .886 XC level', 'Past the 1.27 XA level', 'Beyond A'], `Just ${beyond} X (${f(R.X.p)}). A trade through X means the whole X→C move has been erased.`);
+      rules = [rule('What is the Cypher’s signature measurement?', 'D is measured on the X→C swing', ['D is measured on the X→A swing', 'C→D equals A→B', 'B has to be exactly .886'], 'Most patterns measure D on XA. The Cypher completes at .786 of the full move from X to C.'),
+        rule('Where does T4, the last target, sit in a Cypher?', 'Back at C', ['Back at A', 'Back at B', 'At a 1.272 extension of XA'], 'The ladder is measured on C→D here: .382, .618, .786, then a return to C.', null, 'Target')];
+    }
+    if (s.type === 'shark') {
+      const kn = nearest(BC / AB, Xl), loU = Math.max(-0.13, me.uB - 2.24 * me.uAB), hiU = Math.min(0.114, me.uB - 1.618 * me.uAB), a1 = u2p(loU), a2 = u2p(hiU);
+      const L0 = ' (Carney’s books label the same five points 0, X, A, B, C.)';
+      intro = `A ${away} from X to A (${nb('X', 'A')} bars), a pullback to B, then C broke past A.`;
+      measure = mc({ tag: 'Measure', text: 'B→C ran what multiple of A→B?', options: ratioOpts(Xl), answer: kn, explain: () => `A→B = ${fd(AB)}, B→C = ${fd(BC)}: ${r3(BC / AB)}, closest to ${r3(kn)}. A Shark needs C at 1.13–1.618 of A→B, past A.${L0}`, ref: ref('Rules'), teach: [SEG('A', 'C', r3(BC / AB))] });
+      family = rule('In a Shark, what is C’s break past A?', 'A failed impulse: it looks like a breakout, then reverses', ['Confirmation that the trend is resuming', 'The completion point', 'Proof the pattern is void'], `Carney describes the Shark as a failed impulse, where C breaks past A and looks like a breakout, followed by an extreme move back the other way that completes at D.${L0}`, null, 'Validate');
+      project = pq({ tag: 'Project', text: 'Click the chart or type a price inside the zone where the Shark completes at D.', lo: Math.min(a1, a2), hi: Math.max(a1, a2), tol: tolOf(XA, 0.02),
+        explain: () => `Two measurements have to overlap:<br>• .886–1.13 of XA, from A: ${f(u2p(0.114))} to ${f(u2p(-0.13))}<br>• 1.618–2.24 × B→C, from C: ${f(u2p(me.uB - 1.618 * me.uAB))} to ${f(u2p(me.uB - 2.24 * me.uAB))}<br>The overlap is <b>${f(a2)} to ${f(a1)}</b>, close to X at ${f(R.X.p)}.`, ref: ref('Rules'), teach: [Z(a1, a2, 'overlap'), H(R.X.p, 'X  ' + f(R.X.p), 'open'), H(u2p(0.114), '.886 XA  ' + f(u2p(0.114)), 'core'), H(u2p(-0.13), '1.13 XA  ' + f(u2p(-0.13)), 'core')] });
+      spotRatio = mc({ tag: 'Measure', text: 'C→D ran about what multiple of B→C?', options: [opt('lo', 'Under 1.272'), opt('in', 'Between 1.618 and 2.24'), opt('hi', 'Over 2.618')], answer: 'in', explain: () => `B→C = ${fd(BC)}, C→D = ${fd(CD)}: ${r3(CD / BC)}. The Shark wants 1.618–2.24 of B→C landing in the .886–1.13 zone of XA (here ${r3(rD)}).`, ref: ref('Rules'), teach: [{ k: 'roles' }] });
+      risk = riskMc('Past the 1.13 XA level', ['Just past the .886 XA level', 'Beyond C', 'Past the 1.618 XA level'], `Sustained trade past 1.13 of XA (${f(u2p(-0.13))}) voids the Shark, so the stop goes just past it.`);
+      rules = [rule('The Shark reacts about 50% of its last leg. What often forms there?', 'A 5-0', ['A Gartley 222', 'A three-drives pattern', 'A Deep Crab'], 'A reaction of about 50% of the Shark’s final leg forms the 5-0, so many traders map the second trade before the first is closed.', 'Ch. 28 · Ch. 29'),
+        rule('How is a Shark usually managed?', 'Actively, taking profit around .382–.618 of C→D', ['Hold for a full trend reversal', 'Add at every new extreme', 'No target is used'], `Carney says it needs active management. Common practice takes profit at .382–.618 of the last leg, C→D (${f(TG[0])} to ${f(TG[1])} here), rather than holding for a full reversal.`, null, 'Manage')];
+    }
+    if (s.type === 'five0') {
+      const en = nearest(rB, Xl), half = Math.round((R.C.p + sg * 0.5 * BC) / tick) * tick, rec = Math.round((R.C.p + sg * AB) / tick) * tick, s618 = R.C.p + sg * 0.618 * BC;
+      intro = `From 0, price made X, then A. B broke past X, and C broke past A in the longest leg on the chart.`;
+      measure = mc({ tag: 'Measure', text: 'A→B ran what multiple of X→A?', options: ratioOpts(Xl), answer: en, explain: () => `X→A = ${fd(XA)}, A→B = ${fd(AB)}: ${r3(rB)}, closest to ${r3(en)}. A 5-0 needs A→B at 1.13–1.618 of X→A; Carney treats anything beyond 1.618 as negating it.`, ref: ref('B point'), teach: [SEG('X', 'B', r3(rB))] });
+      family = rule('B is past X and C is past A. Which pattern allows both?', 'The 5-0', ['The Bat', 'The Cypher', 'The Gartley 222'], `Only the 5-0 has B beyond X. The Cypher lets C pass A but keeps B inside X→A, and the Gartley and Bat allow neither. B→C here is ${r3(rC)} × A→B, inside the 1.618–2.24 the 5-0 asks for.`, 'Ch. 20 · Ch. 29', 'Validate');
+      project = pq({ tag: 'Project', text: 'If this becomes a 5-0, where does D complete? Click the chart or type the price.', lo: Math.min(half, rec), hi: Math.max(half, rec), tol: tolOf(BC, 0.02),
+        explain: () => `D completes at a 50% retracement of B→C: ${f(R.C.p)} ${sg < 0 ? '−' : '+'} .50 × ${fd(BC)} = <b>${f(half)}</b>. The reciprocal AB=CD (C→D equal to A→B) lands at ${f(rec)}, and the zone runs between the two.`, ref: ref('D completion'), teach: [Z(half, rec, 'PRZ'), H(half, '.50 BC  ' + f(half), 'core'), H(rec, 'AB=CD  ' + f(rec)), H(s618, '.618 BC  ' + f(s618), 'stop')] });
+      spotRatio = mc({ tag: 'Measure', text: 'D retraced what fraction of B→C?', options: ratioOpts([0.382, 0.5, 0.618, 0.786]), answer: 0.5, explain: () => `B→C = ${fd(BC)}, C→D = ${fd(CD)}: ${r3(CD / BC)}. The 50% retracement gives the pattern its name.`, ref: ref('D completion'), teach: [{ k: 'roles' }] });
+      risk = riskMc('Past the .618 retracement of B→C', [`Just ${beyond} B`, 'Beyond C', 'Past the .886 retracement of B→C'], `Past .618 of B→C (${f(s618)}). A decisive move through it says the new trend isn't holding.`);
+      rules = [rule('What is the 5-0 built to catch?', 'The first pullback after a reversal', ['The reversal itself, at the extreme', 'A breakout past C', 'The middle of a sideways range'], 'Most harmonic patterns try to catch the turn. The 5-0 joins the new trend on its first pullback, at 50% of B→C.'),
+        rule('Which second measurement should agree with the .50 level?', 'The reciprocal AB=CD: C→D equal to A→B', ['The 1.618 XA extension', 'The .886 XA level', 'A 2.618 BC projection'], 'The zone runs from .50 of B→C to the reciprocal AB=CD, a C→D leg the same length as A→B, projected from C.')];
+    }
+
+    const v = (s.seed >>> 2) % 2;
+    if (mode === 'plan') {
+      steps.push({ title: 'Plan the trade', cut: clamp(R[p3].t + 2, R[p3].t + 1, R[p4].t - 3), labels: (s.type === 'five0' ? ['0'] : []).concat([p0, p1, p2, p3]), view: [s.trade.stop], intro, questions: [measure, family, project, risk] });
+      steps.push({ title: `${p4} completes`, cut: R[p4].t + 1, labels: (s.type === 'five0' ? ['0'] : []).concat(M.N), view: [s.trade.stop], intro: `${p4} has printed, completing the ${dir} ${T.name}.`, questions: [rules[v], targetQ(), extraQ()] });
+    } else {
+      steps.push({ title: 'Spot the pattern', cut: R[p4].t + 1, labels: [], intro: `Somewhere on this ${s.mk.tf} chart a pattern has just completed. Find it, measure it with the tools, and answer.`, questions: [idQ(), dirQ(), spotRatio, risk, rules[v]], spot: true });
+    }
+  }
+
   /* =================== PLAN mode =================== */
-  if (mode === 'plan') {
+  if (mode === 'plan' && !isModern(s.type)) {
     if (s.type === 'abcd') {
       const AB = leg('A', 'B'), BC = leg('B', 'C'), bc = BC / AB, bnom = nearest(bc, STD);
       const L1 = at('C', 1, AB), L127 = at('C', 1.272, AB), L1618 = at('C', 1.618, AB), L2 = at('C', 2, AB);
@@ -924,7 +1164,7 @@ function buildRound(s, mode) {
   }
 
   /* =================== SPOT mode =================== */
-  if (mode === 'spot') {
+  if (mode === 'spot' && !isModern(s.type)) {
     const qs = [idQ(), dirQ()];
     const trap = s.type === 'gartley' && s.meta.trap;
     const ratioQ = (text, val, list, expl, ref, teach) => mc({ tag: 'Measure', text, options: ratioOpts(list), answer: nearest(val, list), explain: () => expl, ref, teach });
@@ -990,15 +1230,19 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
 };
 const ALLTYPES = Object.keys(TYPES);
-const SHORT = { abcd: 'AB=CD', gartley: '222', reaction: 'Reaction', extension: 'Extension', drives: '3 drives', butterfly: 'Butterfly' };
+const SHORT = { abcd: 'AB=CD', gartley: '222', reaction: 'Reaction', extension: 'Extension', drives: '3 drives', butterfly: 'Butterfly', bat: 'Bat', altbat: 'Alt Bat', crab: 'Crab', deepcrab: 'Deep Crab', cypher: 'Cypher', shark: 'Shark', five0: '5-0' };
+const CLASSIC = ALLTYPES.filter(t => !isModern(t)), MODERN = ALLTYPES.filter(isModern);
 const settings = Object.assign({ mode: 'mixed', level: 'normal', market: 'NQ', types: ALLTYPES.slice() }, store.get('fibTrainer.settings', {}));
 settings.types = settings.types.filter(t => ALLTYPES.includes(t)); if (!settings.types.length) settings.types = ALLTYPES.slice();
+/* returning visitors who had every pattern on get the new ones too; a hand-picked selection is left alone */
+if (settings.v !== 2) { if (CLASSIC.every(t => settings.types.includes(t))) settings.types = ALLTYPES.slice(); settings.v = 2; store.set('fibTrainer.settings', settings); }
 const blankStats = () => ({ rounds: 0, q: 0, ok: 0, close: 0, pts: 0, max: 0, streak: 0, best: 0, wins: 0, trades: 0, byType: {}, byTag: {} });
 let stats = Object.assign(blankStats(), store.get('fibTrainer.stats', {}));
 
 const S = {
   s: null, round: null, mode: 'plan', step: 0, q: 0, cut: 0, view: null,
   answers: [], drawings: [], pending: [], tool: 'cursor', magnet: true, hover: null,
+  hot: null, picked: null, drag: null, hist: [],
   teach: [], overlay: false, rolesRevealed: false, pick: false, sel: null, animating: false, nextId: 1, reviewQ: null
 };
 
@@ -1128,13 +1372,15 @@ function renderTeach() {
 }
 function patternSegs() {
   const s = S.s, R = s.roles, L = (a, b) => Math.abs(R[b].p - R[a].p);
-  const order = { abcd: ['A', 'B', 'C', 'D'], gartley: ['X', 'A', 'B', 'C', 'D'], butterfly: ['X', 'A', 'B', 'C', 'D'], reaction: ['X', '1', 'A'], extension: ['X', '1', 'A'], drives: ['1', 'A', '2', 'C', '3'] }[s.type];
+  const order = { abcd: ['A', 'B', 'C', 'D'], gartley: ['X', 'A', 'B', 'C', 'D'], butterfly: ['X', 'A', 'B', 'C', 'D'], reaction: ['X', '1', 'A'], extension: ['X', '1', 'A'], drives: ['1', 'A', '2', 'C', '3'] }[s.type] || MOD[s.type].N;
   const segs = [];
   for (let i = 0; i + 2 < order.length; i++) {
     const a = order[i], b = order[i + 1], c = order[i + 2];
     segs.push({ a: R[a], b: R[c], text: r3(L(b, c) / L(a, b)) });
   }
-  if (s.type === 'gartley' || s.type === 'butterfly') segs.push({ a: R.X, b: R.D, text: 'AD ' + r3(L('A', 'D') / L('X', 'A')) });
+  if (s.type === 'cypher') segs.push({ a: R.X, b: R.D, text: 'XC ' + r3(L('C', 'D') / L('X', 'C')) });
+  if (s.type === 'shark') segs.push({ a: R.X, b: R.D, text: 'AD ' + r3(L('A', 'D') / L('X', 'A')) });
+  if (s.type === 'gartley' || s.type === 'butterfly' || (MOD[s.type] || {}).fam === 'xa') segs.push({ a: R.X, b: R.D, text: 'AD ' + r3(L('A', 'D') / L('X', 'A')) });
   return { order, segs };
 }
 function renderOverlay() {
@@ -1189,7 +1435,10 @@ function drawingSvg(d, preview) {
   return h;
 }
 function renderDrawings() {
-  G('g-draw').innerHTML = S.drawings.map(d => `<g class="dg" data-id="${d.id}">${drawingSvg(d)}</g>`).join('');
+  G('g-draw').innerHTML = S.drawings.map(d => `<g class="dg${d.id === S.hot ? ' hot' : ''}" data-id="${d.id}">${drawingSvg(d)}</g>`).join('');
+  const sel = S.drawings.find(d => d.id === S.picked);
+  G('g-handles').innerHTML = sel ? sel.pts.map(p => `<circle class="d-h" cx="${X(p.t)}" cy="${Y(p.p)}" r="6"/>`).join('') : '';
+  svg.classList.toggle('hassel', !!sel);
   svg.classList.toggle('erasing', S.tool === 'erase');
 }
 function renderDyn() {
@@ -1202,58 +1451,157 @@ function renderDyn() {
       h += `<g class="xtag"><rect x="${VW - PR + 1}" y="${y - 9}" width="${PR - 2}" height="18" rx="3"/><text x="${VW - PR + 6}" y="${y + 4}">${f(hv.p)}</text></g>`;
       h += `<g class="xtag"><rect x="${x - 18}" y="${VH - PB + 2}" width="36" height="17" rx="3"/><text x="${x}" y="${VH - PB + 14}" text-anchor="middle">${Math.round(hv.t)}</text></g>`;
       if (S.pick) h += `<line class="pickline" x1="${PL}" x2="${VW - PR}" y1="${y}" y2="${y}"/><text class="pick-t" x="${PL + 8}" y="${y - 6}">click to answer ${f(hv.p)}</text>`;
-      if (S.pending.length && NPTS[S.tool]) h += drawingSvg({ type: S.tool, pts: S.pending.concat([hv]) }, true);
+      if ((S.pending.length || S.tool === 'hline') && NPTS[S.tool]) h += drawingSvg({ type: S.tool, pts: S.pending.concat([hv]) }, true);
+      if (hv.snap) h += `<circle class="snapdot" cx="${x}" cy="${y}" r="6"/>`;
     }
   }
   G('g-dyn').innerHTML = h;
 }
 
 /* ---------- pointer ---------- */
+/* chart units per screen pixel, so tolerances feel the same at any chart size */
+const unit = () => 1 / (svg.getScreenCTM().a || 1);
+const reach = (e, mouse, touch) => (e.pointerType === 'touch' ? touch : mouse) * unit();
+function svgPt(e) { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
 function dataPt(e, snap) {
-  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-  const sp = pt.matrixTransform(svg.getScreenCTM().inverse());
-  let t = invX(sp.x), p = invY(sp.y);
+  const sp = svgPt(e), t = invX(sp.x), p = invY(sp.y);
   if (snap && S.magnet) {
-    const tb = Math.max(0, Math.min(S.cut, Math.round(t)));
-    const b = S.s.bars.find(x => x.t === tb);
-    if (b) { t = tb; const cands = [b.h, b.l, b.o, b.c]; p = cands.reduce((m, v) => Math.abs(v - p) < Math.abs(m - p) ? v : m, cands[0]); return { t, p }; }
+    /* nearest bar high or low within reach; swing highs and lows pull harder than the bars beside them */
+    const vis = S.s.bars.filter(b => b.t <= S.cut), rad = reach(e, 26, 36);
+    let best = null;
+    vis.forEach((b, i) => {
+      if (Math.abs(X(b.t) - sp.x) > rad) return;
+      const nb = vis.slice(Math.max(0, i - 2), i + 3);
+      [['h', b.h, nb.every(n => n.h <= b.h)], ['l', b.l, nb.every(n => n.l >= b.l)]].forEach(([, v, swing]) => {
+        const d = Math.hypot(X(b.t) - sp.x, Y(v) - sp.y); if (d > rad) return;
+        const score = d * (swing ? 0.5 : 1);
+        if (!best || score < best.score) best = { score, t: b.t, p: v };
+      });
+    });
+    if (best) return { t: best.t, p: best.p, snap: true };
   }
   return { t: snap ? Math.round(t) : t, p: qtick(p) };
 }
-svg.addEventListener('pointermove', e => { if (!S.view) return; S.hover = dataPt(e, !!NPTS[S.tool] && !S.pick); renderDyn(); });
-svg.addEventListener('pointerleave', () => { S.hover = null; renderDyn(); });
-svg.addEventListener('pointerdown', e => {
-  if (!S.view || S.animating) return;
-  if (S.pick) { const p = dataPt(e, false).p; setPriceAnswer(p); S.pick = false; syncPick(); renderDyn(); e.preventDefault(); return; }
-  if (S.tool === 'erase') { const g = e.target.closest('[data-id]'); if (g) { S.drawings = S.drawings.filter(d => String(d.id) !== g.dataset.id); renderDrawings(); } return; }
-  const n = NPTS[S.tool]; if (!n) return;
-  e.preventDefault();
-  S.pending.push(dataPt(e, true));
-  if (S.pending.length >= n) { S.drawings.push({ id: S.nextId++, type: S.tool, pts: S.pending.slice(0, n) }); S.pending = []; renderDrawings(); }
-  renderDyn(); updateHint();
+/* ---------- finding, moving and erasing drawings ---------- */
+function segDist(x, y, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy, k = l ? Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / l)) : 0;
+  return Math.hypot(x - x1 - k * dx, y - y1 - k * dy);
+}
+/* the drawing closest to the pointer, if any part of it (line, level, label or shaded box) is within reach */
+function nearestDrawing(e, mouse, touch) {
+  const q = svgPt(e), max = reach(e, mouse, touch); let best = null, bd = max;
+  const n = (el, a) => +el.getAttribute(a);
+  G('g-draw').querySelectorAll('[data-id]').forEach(g => {
+    let d = Infinity;
+    g.querySelectorAll('line').forEach(l => { d = Math.min(d, segDist(q.x, q.y, n(l, 'x1'), n(l, 'y1'), n(l, 'x2'), n(l, 'y2'))); });
+    g.querySelectorAll('polyline').forEach(l => { const p = l.getAttribute('points').trim().split(/\s+/).map(s => s.split(',').map(Number)); for (let i = 1; i < p.length; i++) d = Math.min(d, segDist(q.x, q.y, ...p[i - 1], ...p[i])); });
+    g.querySelectorAll('text,rect').forEach(el => { const b = el.getBBox(), dx = Math.max(b.x - q.x, 0, q.x - b.x - b.width), dy = Math.max(b.y - q.y, 0, q.y - b.y - b.height); d = Math.min(d, Math.max(Math.hypot(dx, dy), el.tagName === 'rect' ? max * 0.6 : 0)); });
+    if (d <= bd) { bd = d; best = +g.dataset.id; }          // ties go to the newest drawing, which is on top
+  });
+  return best;
+}
+function handleAt(e) {
+  const d = S.drawings.find(x => x.id === S.picked); if (!d) return -1;
+  const q = svgPt(e); let bi = -1, bd = reach(e, 13, 24);
+  d.pts.forEach((p, i) => { const k = Math.hypot(X(p.t) - q.x, Y(p.p) - q.y); if (k <= bd) { bd = k; bi = i; } });
+  return bi;
+}
+const remember = snap => { S.hist.push(snap || JSON.stringify(S.drawings)); if (S.hist.length > 60) S.hist.shift(); };
+function setHot(id) {
+  if (id === S.hot) return; S.hot = id;
+  G('g-draw').querySelectorAll('[data-id]').forEach(g => g.classList.toggle('hot', +g.dataset.id === id));
+}
+function removeDrawing(id) {
+  remember(); S.drawings = S.drawings.filter(d => d.id !== id); S.hot = null; S.picked = null;
+  if (S.tool === 'erase' && !S.drawings.length) setTool('cursor'); else { renderDrawings(); renderDyn(); updateHint(); }
+}
+function placePoint(p) {
+  const n = NPTS[S.tool]; S.pending.push({ t: p.t, p: p.p });
+  if (S.pending.length < n) { renderDyn(); updateHint(); return; }
+  const id = S.nextId++; remember();
+  S.drawings.push({ id, type: S.tool, pts: S.pending.slice(0, n) });
+  setTool('cursor');                                       // one drawing per click of a tool, then back to the cursor
+  S.picked = id; renderDrawings(); updateHint();
+}
+svg.addEventListener('pointermove', e => {
+  if (!S.view) return;
+  const placing = !!NPTS[S.tool] && !S.pick;
+  S.hover = dataPt(e, placing || !!(S.drag && S.drag.kind === 'handle'));
+  const g = S.drag;
+  if (g && (g.kind === 'handle' || g.kind === 'move')) {
+    const d = S.drawings.find(x => x.id === g.id), q = svgPt(e);
+    if (!g.moved && Math.hypot(q.x - g.x, q.y - g.y) < 4 * unit()) return;
+    if (d) {
+      if (!g.moved) { g.moved = true; remember(g.before); }
+      if (g.kind === 'handle') d.pts[g.i] = { t: S.hover.t, p: S.hover.p };
+      else { const dt = Math.round(invX(q.x) - invX(g.x)), dp = invY(q.y) - invY(g.y); d.pts = g.pts.map(p => ({ t: p.t + dt, p: qtick(p.p + dp) })); }
+      renderDrawings();
+    }
+  } else if (!g && !placing && !S.pick && e.pointerType !== 'touch') {
+    const h = S.tool === 'cursor' && handleAt(e) >= 0;
+    setHot(h ? S.picked : nearestDrawing(e, S.tool === 'erase' ? 22 : 10, 28));
+    svg.classList.toggle('grab', h || (S.hot !== null && S.hot === S.picked && S.tool === 'cursor')); svg.classList.toggle('over', S.hot !== null);
+  }
+  renderDyn();
 });
+svg.addEventListener('pointerleave', () => { if (S.drag) return; S.hover = null; setHot(null); renderDyn(); });
+svg.addEventListener('pointerdown', e => {
+  if (!S.view || S.animating || e.button > 0 || !e.isPrimary) return;
+  if (S.pick) { const p = dataPt(e, false).p; setPriceAnswer(p); S.pick = false; syncPick(); renderDyn(); e.preventDefault(); return; }
+  const q = svgPt(e), grab = () => { try { svg.setPointerCapture(e.pointerId); } catch (x) { /* fine without it */ } };
+  if (S.tool === 'erase') {
+    const id = nearestDrawing(e, 22, 32);
+    if (id !== null) removeDrawing(id); else setTool('cursor');
+    e.preventDefault(); return;
+  }
+  if (NPTS[S.tool]) {
+    e.preventDefault(); grab();
+    S.drag = { kind: 'place', x: q.x, y: q.y }; S.hover = dataPt(e, true);
+    placePoint(S.hover); if (S.tool === 'cursor') S.drag = null;
+    return;
+  }
+  /* cursor: grab a dot to reshape, a line to select and move */
+  const i = handleAt(e), id = i >= 0 ? S.picked : nearestDrawing(e, 10, 24);
+  if (id === null) { if (S.picked !== null) { S.picked = null; renderDrawings(); updateHint(); } return; }
+  e.preventDefault(); grab();
+  const d = S.drawings.find(x => x.id === id);
+  S.picked = id; S.drag = { kind: i >= 0 ? 'handle' : 'move', id, i, x: q.x, y: q.y, pts: d.pts.map(p => ({ ...p })), before: JSON.stringify(S.drawings) };
+  renderDrawings(); updateHint();
+});
+svg.addEventListener('pointerup', e => {
+  const g = S.drag; S.drag = null; if (!g) return;
+  /* press, drag and release also draws: the release sets the next point */
+  if (g.kind === 'place' && NPTS[S.tool] && S.pending.length) { const q = svgPt(e); if (Math.hypot(q.x - g.x, q.y - g.y) > 12 * unit()) placePoint(dataPt(e, true)); }
+  if (e.pointerType === 'touch') { S.hover = null; renderDyn(); }
+});
+svg.addEventListener('pointercancel', () => { S.drag = null; });
 const HINTS = {
-  cursor: 'Pick a tool to measure swings. Magnet snaps clicks to bar highs and lows.',
-  fib: 'Fib retracement: click the start of a swing, then its end. Levels read back from the second click (0 = end, 1 = start).',
+  cursor: 'Pick a tool to measure swings. Magnet snaps to nearby highs and lows.',
+  fib: 'Fib retracement: click or drag from the start of a swing to its end. Levels read back from the second click (0 = end, 1 = start).',
   ext: 'Fib extension: click A, then B, then C. Projects C ± 0.618, 1 (AB = CD), 1.272 and 1.618 × AB.',
   xabcd: 'XABCD: click X, A, B, C, D in order. Each dashed line shows the ratio of the newest leg to the one before; AD/XA appears last.',
-  trend: 'Trend line: click two points.', hline: 'Horizontal line: click once.',
-  measure: 'Measure: click two points to see the price change and the bar count.',
-  erase: 'Erase: click a drawing to remove it.'
+  trend: 'Trend line: click two points, or drag.', hline: 'Horizontal line: click once.',
+  measure: 'Measure: click two points, or drag, to see the price change and the bar count.',
+  erase: 'Erase: click on or near a drawing to remove it. Click empty space to go back to the cursor.'
 };
 function updateHint() {
-  const n = NPTS[S.tool];
-  G('hint').textContent = S.pick ? 'Click the chart at the price you want to answer with (Esc to cancel).' : (HINTS[S.tool] + (n && S.pending.length ? `  (${S.pending.length}/${n} placed, Esc to cancel)` : ''));
+  const n = NPTS[S.tool], cur = S.tool === 'cursor' && S.drawings.length;
+  const msg = cur ? (S.picked !== null ? 'Selected: drag it to move, drag a dot to adjust, press Delete or Erase to remove.' : 'Click a drawing to select, move or remove it.') : HINTS[S.tool];
+  G('hint').textContent = S.pick ? 'Click the chart at the price you want to answer with (Esc to cancel).' : (msg + (n && S.pending.length ? `  (${S.pending.length}/${n} placed, Esc to cancel)` : ''));
 }
 function setTool(t) {
-  S.tool = t; S.pending = []; S.pick = false; syncPick();
+  S.tool = t; S.pending = []; S.pick = false; S.picked = null; S.hot = null; S.drag = null; svg.classList.remove('over', 'grab'); syncPick();
   document.querySelectorAll('#toolbar [data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
   svg.classList.toggle('drawing', !!NPTS[t] || t === 'erase');
   renderDrawings(); renderDyn(); updateHint();
 }
-document.querySelectorAll('#toolbar [data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
-G('undo').addEventListener('click', () => { if (S.pending.length) S.pending.pop(); else S.drawings.pop(); renderDrawings(); renderDyn(); updateHint(); });
-G('clear').addEventListener('click', () => { S.drawings = []; S.pending = []; renderDrawings(); renderDyn(); });
+document.querySelectorAll('#toolbar [data-tool]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.tool;
+  if (k === 'erase' && S.picked !== null) { removeDrawing(S.picked); return; }
+  setTool(k === S.tool ? 'cursor' : k);                    // clicking the active tool again puts it away
+}));
+G('undo').addEventListener('click', () => { if (S.pending.length) S.pending.pop(); else if (S.hist.length) { S.drawings = JSON.parse(S.hist.pop()); S.picked = null; S.hot = null; } renderDrawings(); renderDyn(); updateHint(); });
+G('clear').addEventListener('click', () => { if (S.drawings.length) remember(); S.drawings = []; setTool('cursor'); });
 G('magnet').addEventListener('click', () => { S.magnet = !S.magnet; G('magnet').setAttribute('aria-pressed', String(S.magnet)); });
 
 /* ---------- rounds ---------- */
@@ -1263,8 +1611,8 @@ function newRound() {
   S.mode = settings.mode === 'mixed' ? (r() < 0.6 ? 'plan' : 'spot') : settings.mode;
   const seed = 1 + Math.floor(r() * 2e9);
   S.s = buildScenario(type, { seed, level: settings.level, market: settings.market });
-  S.round = buildRound(S.s, S.mode);
-  S.step = 0; S.q = 0; S.answers = []; S.drawings = []; S.pending = []; S.teach = []; S.overlay = false; S.rolesRevealed = false; S.pick = false; S.sel = null; S.reviewQ = null;
+  S.round = buildRound(S.s, S.mode, settings.types);
+  S.step = 0; S.q = 0; S.answers = []; S.drawings = []; S.hist = []; S.picked = null; S.hot = null; S.drag = null; S.pending = []; S.teach = []; S.overlay = false; S.rolesRevealed = false; S.pick = false; S.sel = null; S.reviewQ = null;
   S.cut = S.round.steps[0].cut;
   computeView(S.cut, S.round.steps[0]);
   G('meta').textContent = `${S.s.mk.name} · ${S.s.mk.tf} · ${settings.level} · chart #${seed}`;
@@ -1369,8 +1717,8 @@ function feedbackHtml(q) {
   let detail = '';
   if (q.kind === 'price') {
     const pct = (r.d / Math.max(Math.abs(q.hi - q.lo), 1e-9));
-    detail = `<div class="ans">Your answer ${f(r.user)} · book ${answerText(q)}${r.d > 0 ? ` · off by ${f(r.d)}` : ' · inside the zone'}${r.alt ? ` · that is ${r.alt.text}` : ''}</div>`;
-  } else detail = `<div class="ans">Your answer: ${esc(answerText(q, r.user))}${r.v !== 'ok' ? `<br>Book answer: ${esc(answerText(q, q.answer))}` : ''}</div>`;
+    detail = `<div class="ans">Your answer ${f(r.user)} · guide ${answerText(q)}${r.d > 0 ? ` · off by ${f(r.d)}` : ' · inside the zone'}${r.alt ? ` · that is ${r.alt.text}` : ''}</div>`;
+  } else detail = `<div class="ans">Your answer: ${esc(answerText(q, r.user))}${r.v !== 'ok' ? `<br>Guide answer: ${esc(answerText(q, q.answer))}` : ''}</div>`;
   return `<div class="fb ${r.v}"><div class="verdict">${head} · +${r.pts} pts</div>${detail}<div>${q.explain()}</div><div class="ref">${esc(q.ref || '')}${q.teach && q.teach.length ? ' · levels drawn on the chart' : ''}</div></div>`;
 }
 function renderPanel() {
@@ -1429,7 +1777,14 @@ function outcomeText() {
     abcd: 'C→D kept stretching past the next Fibonacci level, where the stop sat. A gap or wide bar after C, a slow shallow BC, or a CD past 8 bars are the clues to watch for.',
     reaction: 'The pullback did not hold and price returned through X. That is the risk the stop beyond X defines.',
     extension: `Price ran past the next level out (${s.meta.next} of X→1) and the reversal never came.`,
-    drives: 'The three-drive pattern failed, and as the book warns, a strong continuation followed.'
+    drives: 'The three-drive pattern failed, and as the book warns, a strong continuation followed.',
+    bat: `Price closed through X, which voids the Bat. The next harmonic stops are 1.13 (the Alternate Bat) and 1.618 of XA (the Crab).`,
+    altbat: 'Price ran past 1.27 of XA, where an Alternate Bat is treated as failed. The band between 1.13 and 1.27 is all the room it gets.',
+    crab: 'Price pushed through the zone at 1.618 of XA. The stop is tight because the zone is, so a move through it takes you out quickly.',
+    deepcrab: 'Price pushed through the zone at 1.618 of XA. The stop is tight because the zone is, so a move through it takes you out quickly.',
+    cypher: 'Price traded through X, so the whole X→C move was erased and the Cypher is void.',
+    shark: 'Price held beyond 1.13 of XA, which voids the Shark.',
+    five0: 'Price ran through the .618 retracement of B→C, a sign the new trend was not holding.'
   }[s.type];
   if (trap) { label = 'Pass'; body = `This was not a valid 222, so the right trade was to pass. Price ${s.success ? 'happened to ' + (s.buy ? 'rally' : 'fall') + ' anyway' : 'kept going'}. With no valid B→C, there was no measured edge either way.`; }
   else if (!res.stopped) {
@@ -1445,7 +1800,7 @@ function renderSummary() {
   const s = S.s, T = TYPES[s.type], trap = s.type === 'gartley' && s.meta.trap, P = G('panel');
   const got = S.answers.reduce((a, x) => a + x.res.pts, 0), max = S.answers.reduce((a, x) => a + x.q.pts, 0);
   const o = outcomeText();
-  const name = trap ? 'No valid pattern (failed 222)' : `${T.name}${{ abcd: s.buy ? ' · Pattern 2' : ' · Pattern 1', gartley: s.buy ? ' · Pattern 3' : ' · Pattern 4', reaction: s.buy ? ' · Pattern 5' : ' · Pattern 6', extension: s.buy ? ' · Pattern 7' : ' · Pattern 8', drives: s.buy ? ' · Pattern 10' : ' · Pattern 9', butterfly: '' }[s.type]}`;
+  const name = trap ? 'No valid pattern (failed 222)' : `${T.name}${{ abcd: s.buy ? ' · Pattern 2' : ' · Pattern 1', gartley: s.buy ? ' · Pattern 3' : ' · Pattern 4', reaction: s.buy ? ' · Pattern 5' : ' · Pattern 6', extension: s.buy ? ' · Pattern 7' : ' · Pattern 8', drives: s.buy ? ' · Pattern 10' : ' · Pattern 9', butterfly: '' }[s.type] || ''}`;
   let h = `<div class="stephead"><span class="stepno">Round complete · ${S.mode === 'plan' ? 'Plan the trade' : 'Spot it'}</span><span class="pill tag">${settings.level}</span></div>`;
   h += `<h2>${esc(name)}</h2><p class="intro">${S.round.describe}</p>`;
   h += `<div class="result ${o.cls}"><b class="big">${o.label}${o.trap ? '' : ` · ${o.fr(o.rm)}`}</b>${o.body}</div>`;
@@ -1453,10 +1808,10 @@ function renderSummary() {
     const st = { hit: '✓ filled', open: 'open', stopped: 'stopped', scratch: 'breakeven' };
     h += `<div class="tradegrid"><div><div class="k">${s.buy ? 'Buy' : 'Sell'} at ${s.completion}</div><div class="v">${f(s.trade.entry)}</div></div><div><div class="k">Stop</div><div class="v">${f(s.trade.stop)}</div><div class="sub">risk ${f(o.res.risk)}</div></div>`;
     h += o.res.parts.map((x, i) => `<div class="tg ${x.state}"><div class="k">T${i + 1} · ${esc(s.trade.labels[i])}</div><div class="v">${f(x.p)}</div><div class="sub">${st[x.state]}${x.state === 'hit' ? ' · +' + x.r.toFixed(1) + ' R' : ''}</div></div>`).join('') + '</div>';
-    h += `<p class="note" style="margin-top:0">Scored as four equal parts, one per target, with the stop moved to breakeven once T1 fills. Open parts count as zero.</p>`;
+    h += `<p class="note" style="margin-top:0">Scored as four equal parts, one per target, with the stop moved to breakeven once T1 fills. Open parts count as zero.${s.type === 'crab' || s.type === 'deepcrab' ? ' Crab winners show large R only because the stop is so tight. Real Crabs often spike through the zone, and in the ES backtest in Ch. 33 the Crab lost money.' : ''}</p>`;
   }
   h += `<div class="summary"><h3>Your answers</h3><div class="scoreline">${got} / ${max} pts</div><ul class="done">${S.answers.map((a, i) => `<li><span class="pill ${a.res.v}">${a.res.v === 'ok' ? '✓' : a.res.v === 'close' ? '~' : '✗'}</span><button type="button" data-rev="${i}">${esc(a.q.text)}</button></li>`).join('')}</ul></div>`;
-  h += `<div class="qactions" style="justify-content:space-between;margin-top:8px"><button type="button" class="btn" id="ovbtn">${S.overlay ? 'Hide' : 'Show'} book overlay</button><button type="button" class="btn primary" id="again">New chart <span style="opacity:.6;font-family:var(--font-mono);font-size:11px">↵</span></button></div>`;
+  h += `<div class="qactions" style="justify-content:space-between;margin-top:8px"><button type="button" class="btn" id="ovbtn">${S.overlay ? 'Hide' : 'Show'} pattern overlay</button><button type="button" class="btn primary" id="again">New chart <span style="opacity:.6;font-family:var(--font-mono);font-size:11px">↵</span></button></div>`;
   h += `<p class="note">Outcomes are drawn at random with fixed odds per pattern, so the result shows what a win or a failure looks like rather than predicting one. The study guide covers each rule cited here (${T.ch}).</p>`;
   P.innerHTML = h;
   G('again').addEventListener('click', newRound);
@@ -1485,8 +1840,11 @@ bindSeg('set-mode', 'mode'); bindSeg('set-level', 'level');
 G('set-market').value = settings.market;
 G('set-market').addEventListener('change', e => { settings.market = e.target.value; store.set('fibTrainer.settings', settings); newRound(); });
 const tc = G('set-types');
-tc.innerHTML = ALLTYPES.map(t => `<button type="button" class="pchip" data-t="${t}">${SHORT[t]}</button>`).join('');
-const syncTypes = () => tc.querySelectorAll('.pchip').forEach(b => b.setAttribute('aria-pressed', String(settings.types.includes(b.dataset.t))));
+tc.innerHTML = ALLTYPES.map(t => `${t === MODERN[0] ? '<span class="chipsep" aria-hidden="true"></span>' : ''}<button type="button" class="pchip" data-t="${t}">${SHORT[t]}</button>`).join('');
+const syncTypes = () => tc.querySelectorAll('.pchip').forEach(b => b.setAttribute('aria-pressed', String(settings.types.includes(b.dataset.t)))) || syncGroup();
+const GROUPS = { all: ALLTYPES, classic: CLASSIC, modern: MODERN };
+function syncGroup() { G('set-group').querySelectorAll('button').forEach(b => { const g = GROUPS[b.dataset.g]; b.setAttribute('aria-pressed', String(g.length === settings.types.length && g.every(t => settings.types.includes(t)))); }); }
+G('set-group').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { settings.types = GROUPS[b.dataset.g].slice(); store.set('fibTrainer.settings', settings); syncTypes(); newRound(); }));
 tc.querySelectorAll('.pchip').forEach(b => b.addEventListener('click', () => {
   const t = b.dataset.t, on = settings.types.includes(t);
   if (on && settings.types.length === 1) return;
@@ -1500,7 +1858,7 @@ G('resetstats').addEventListener('click', () => { stats = blankStats(); store.se
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown', e => {
   const typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT');
-  if (e.key === 'Escape') { S.pending = []; S.pick = false; syncPick(); renderDyn(); updateHint(); return; }
+  if (e.key === 'Escape') { setTool('cursor'); return; }
   if (e.key === 'Enter') {
     if (curStep().final) { if (!typing) { e.preventDefault(); newRound(); } return; }
     const q = curQ(); if (!q) return;
@@ -1509,6 +1867,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && S.picked !== null) { e.preventDefault(); removeDrawing(S.picked); return; }
   const map = { v: 'cursor', f: 'fib', e: 'ext', x: 'xabcd', t: 'trend', h: 'hline', m: 'measure' };
   const k = e.key.toLowerCase();
   if (map[k]) { setTool(map[k]); return; }

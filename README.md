@@ -43,7 +43,8 @@ The full list, including Pesavento's own recommended reading, is in the guide's 
 - **Part IV:** classical patterns, the opening price, entry techniques, risk and money management, warning and confirmation signs, and trend days
 - **Part V:** the modern harmonic family: Gartley (Carney), Bat, Alternate Bat, Butterfly, Crab, Deep Crab, Cypher, Shark, 5-0 and more, plus what independent testing says about them
 - **Part VI:** tools: a pattern projector and a cheat sheet
-- **Fibonacci Pattern Trainer** (`trainer.html`): practice charts with the patterns hidden inside, graded against the guide's rules
+- **Printable cheat sheet** ([`cheat-sheet.pdf`](cheat-sheet.pdf)): every main pattern on one letter-size page
+- **Fibonacci Pattern Trainer** (`trainer.html`): practice charts with Pesavento's patterns and the modern family (Bat, Alternate Bat, Crab, Deep Crab, Cypher, Shark, 5-0) hidden inside, graded against the guide's rules
 
 ---
 
@@ -63,8 +64,8 @@ The trainer generates fresh practice charts with one of the guide's patterns hid
 
 1. **Open it.** Use the trainer link above, the link at the top of the guide, or download `trainer.html` and open it in a browser.
 2. **Pick a drill.** *Plan the trade* walks you through a pattern as it forms: measure the swings, project where it should complete, plan the entry, stop and T1–T4 targets, then see how the trade played out. *Spot it* shows a completed pattern for you to find, identify and measure. *Mixed* alternates between the two.
-3. **Set it up.** Choose a level (Easy, Normal or Hard), a market (NQ, ES, crude oil or a generic stock) and which patterns to include.
-4. **Measure, then answer.** Use the drawing tools (Fib retracement, Fib extension, XABCD, trend line, horizontal line and measure) the way you would on a real chart. Every answer comes with an explanation that points to the matching chapter in the guide.
+3. **Set it up.** Choose a level (Easy, Normal or Hard), a market (NQ, ES, crude oil or a generic stock) and which patterns to include: all of them, Pesavento's only, the modern family only, or your own pick.
+4. **Measure, then answer.** Use the drawing tools (Fib retracement, Fib extension, XABCD, trend line, horizontal line and measure) the way you would on a real chart. Click a drawing to select it, then drag to move or adjust it, or press Delete to remove it. Every answer comes with an explanation that points to the matching chapter in the guide.
 5. **Keep going.** Press **N** or click **New chart** for the next one. Your session stats are saved in your own browser only.
 
 ---
